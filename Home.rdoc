@@ -23,7 +23,7 @@ compile 'com.android.support:multidex:1.0.0'
 
 5）我们在配置完成gradle 以后有时候会报“tinkerId is not set!!!”这样的错误，这是因为“String gitRev = 'git rev-parse --short HEAD'.execute().text.trim()”这一句的原因造成的，没有配置git导致的，从网上查到的资料写死，直接返回自定义的编码；而我的解决方案就是配置git，直接把该项目上传到github上去，就完成了。
 6）有时候还经常忘记改APP中的build.gradle APPID
-
+ applicationId "com.tinker.tinkerdemo"
 7）编译最好直接用gradle 编译
 
 2、配置SO文件
@@ -35,13 +35,34 @@ compile 'com.android.support:multidex:1.0.0'
 但是，有时候项目中需要在application 中预加载一下配置，比如imageloader 的配置。
 Tinker也提供了自定义的application 配置：
 
-1）其中，红色边框的是我们需要修改成自己的包名路径
+1）下边的是我们需要修改成自己的包名路径
+  "com.tinker.tinkerdemo.app.SampleApplicationLike",
 2）在AndroidManifest.xml中配置自己的Application
 3）为了让Application生效，还需要注释SampleApplicationLike中的代码
-
+//@DefaultLifeCycle(application = "tinker.sample.android.app.SampleApplication",
+//                  flags = ShareConstants.TINKER_ENABLE_ALL,
+//                  loadVerifyFlag = false)
 3）预加载代码可以在下边的方法中执行和获取Application对象
 
+    public void onBaseContextAttached(Context base) {
+        super.onBaseContextAttached(base);
+        //you must install multiDex whatever tinker is installed!
+        MultiDex.install(base);
 
+        SampleApplicationContext.application = getApplication();
+        SampleApplicationContext.context = getApplication();
+        TinkerManager.setTinkerApplicationLike(this);
+        TinkerManager.initFastCrashProtect();
+        //should set before tinker is installed
+        TinkerManager.setUpgradeRetryEnable(true);
+
+        //optional set logIml, or you can use default debug log
+        TinkerInstaller.setLogIml(new MyLogImp());
+
+        //installTinker after load multiDex
+        //or you can put com.tencent.tinker.** to main dex
+        TinkerManager.installTinker(this);
+    }
 
 
 4、包的配置
@@ -57,4 +78,3 @@ c)gradle tinkerPatchRelease
 
 
 6、总结：在自己创建demo中，如果直接通过androidStudio打包，或者执行tinkerPatchRelease任务，是无法生成补丁包的，最好是通过gradle 命令来生成，具体配置可以参考：腾讯提供的配置文档：https://github.com/Tencent/tinker/wiki
-
